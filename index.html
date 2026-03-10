@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScribeNest Study Tool</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0f172a; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useCallback } = React;
+
+    const TEAL = "#0d9488";
+    const DARK = "#0f172a";
+    const CARD_BG = "#1e293b";
+    const MUTED = "#64748b";
+    const SUCCESS = "#22c55e";
+    const DANGER = "#ef4444";
+    const WARN = "#f59e0b";
+
+    // ─── DATA ─────────────────────────────────────────────────────────────────────
+
+    const CATEGORIES = {
+      "Chief Complaints": [
+        { q: "Abd pain", a: "Abdominal pain" },
+        { q: "CP", a: "Chest pain" },
+        { q: "SOB", a: "Shortness of breath" },
+        { q: "DOE", a: "Dyspnea on exertion" },
+        { q: "N/V/D", a: "Nausea / Vomiting / Diarrhea" },
+        { q: "Tinnitus", a: "Ringing in ears" },
+        { q: "Dysuria", a: "Painful urination" },
+        { q: "Hematuria", a: "Blood in urine" },
+        { q: "Emesis", a: "Vomit" },
+        { q: "Hematemesis", a: "Blood in vomit" },
+        { q: "Hematochezia", a: "Blood in stool" },
+        { q: "Hemoptysis", a: "Bloody cough" },
+        { q: "Melena", a: "Black, tarry stool" },
+        { q: "Myalgia", a: "Muscle pain" },
+        { q: "Arthralgia", a: "Joint pain" },
+        { q: "Sz", a: "Seizure" },
+        { q: "Syncope", a: "Pass out" },
+        { q: "Near-syncope", a: "About to pass out" },
+        { q: "SI", a: "Suicidal ideation" },
+        { q: "HI", a: "Homicidal ideation" },
+        { q: "Dysphoric mood", a: "Depressed mood" },
+        { q: "Diaphoresis", a: "Sweating" },
+        { q: "Photophobia", a: "Light sensitivity" },
+      ],
+      "Medical History": [
+        { q: "HTN", a: "Hypertension" },
+        { q: "HLD", a: "Hyperlipidemia" },
+        { q: "DM", a: "Diabetes mellitus" },
+        { q: "COPD", a: "Chronic obstructive pulmonary disease" },
+        { q: "CHF", a: "Congestive heart failure" },
+        { q: "CAD", a: "Coronary artery disease" },
+        { q: "a-fib", a: "Atrial fibrillation" },
+        { q: "SVT", a: "Supraventricular tachycardia" },
+        { q: "CKD", a: "Chronic kidney disease" },
+        { q: "ESRD", a: "End stage renal disease" },
+        { q: "UTI", a: "Urinary tract infection" },
+        { q: "CVA", a: "Cerebrovascular accident (stroke)" },
+        { q: "TIA", a: "Transient ischemic attack" },
+        { q: "DVT", a: "Deep vein thrombosis" },
+        { q: "PE", a: "Pulmonary embolism" },
+        { q: "MI", a: "Myocardial infarction" },
+        { q: "PNA", a: "Pneumonia" },
+        { q: "GERD", a: "Gastroesophageal reflux disease" },
+        { q: "IBS", a: "Irritable bowel syndrome" },
+        { q: "UC", a: "Ulcerative colitis" },
+        { q: "RA", a: "Rheumatoid arthritis" },
+        { q: "CA", a: "Cancer" },
+        { q: "PVD", a: "Peripheral vascular disease" },
+      ],
+      "Physical Exam": [
+        { q: "TTP", a: "Tender to palpation" },
+        { q: "CTA", a: "Clear to auscultation" },
+        { q: "MAE", a: "Moves all extremities" },
+        { q: "EOMI", a: "Extraocular movements intact" },
+        { q: "Scleral icterus", a: "Yellow sclera" },
+        { q: "Nystagmus", a: "Involuntary eye movement" },
+        { q: "GCS", a: "Glasgow coma score" },
+        { q: "PERRL", a: "Pupils equal, round, reactive to light" },
+        { q: "CMT", a: "Cervical motion tenderness" },
+        { q: "CVAT", a: "Costovertebral angle tenderness" },
+        { q: "FROM", a: "Full range of motion" },
+        { q: "Paresthesia", a: "Numbness / tingling" },
+        { q: "Aphasia", a: "Loss of ability to understand or express speech" },
+        { q: "Dysarthria", a: "Slurred speech" },
+        { q: "Dysphagia", a: "Difficulty swallowing" },
+        { q: "Somnolent", a: "Sleepy" },
+        { q: "Post-ictal", a: "Altered consciousness after a seizure" },
+        { q: "AMS", a: "Altered mental status" },
+        { q: "NCAT", a: "Normocephalic, atraumatic" },
+        { q: "Ecchymosis", a: "Bruising" },
+        { q: "Pallor", a: "Pale" },
+        { q: "Purulent", a: "Pus-like" },
+        { q: "Induration", a: "Hardening of skin due to swelling/inflammation" },
+        { q: "Edema", a: "Swelling" },
+        { q: "Febrile", a: "With fever" },
+        { q: "Afebrile", a: "Without fever" },
+        { q: "Rhinorrhea", a: "Runny nose" },
+        { q: "Rales", a: "Crackles (type of breath sound)" },
+        { q: "Tachycardia", a: "Fast heart rate (>100 bpm)" },
+        { q: "Bradycardia", a: "Slow heart rate (<60 bpm)" },
+        { q: "Tachypnea", a: "Fast breathing" },
+      ],
+      "Diagnoses": [
+        { q: "AKI", a: "Acute kidney injury" },
+        { q: "URI", a: "Upper respiratory infection" },
+        { q: "PTX", a: "Pneumothorax" },
+        { q: "OM", a: "Otitis media" },
+        { q: "STEMI", a: "ST elevation myocardial infarction" },
+        { q: "NSTEMI", a: "Non-ST elevation myocardial infarction" },
+        { q: "ACS", a: "Acute coronary syndrome" },
+        { q: "Appendicitis", a: "Inflammation of the appendix" },
+        { q: "Cholecystitis", a: "Inflammation of the gallbladder" },
+        { q: "Cholelithiasis", a: "Gallstones" },
+        { q: "Nephrolithiasis", a: "Kidney stones" },
+        { q: "SBO", a: "Small bowel obstruction" },
+        { q: "ICH", a: "Intracranial hemorrhage" },
+        { q: "SDH", a: "Subdural hemorrhage" },
+        { q: "SAH", a: "Subarachnoid hemorrhage" },
+        { q: "IUP", a: "Intrauterine pregnancy" },
+        { q: "Sepsis", a: "Body's extreme systemic response to infection" },
+        { q: "Epistaxis", a: "Nosebleed" },
+        { q: "Leukocytosis", a: "Elevated white blood cell count" },
+        { q: "Anemia", a: "Low blood count" },
+        { q: "Diverticulitis", a: "Inflammation/infection of diverticula in the colon" },
+        { q: "Pancreatitis", a: "Inflammation of the pancreas" },
+        { q: "Gastroenteritis", a: "Inflammation of the stomach and intestinal lining" },
+      ],
+      "Misc Abbreviations": [
+        { q: "s/p", a: "Status post" },
+        { q: "r/o", a: "Rule out" },
+        { q: "c/o", a: "Complaining of" },
+        { q: "Dx", a: "Diagnosis" },
+        { q: "Rx", a: "Prescription" },
+        { q: "Sx", a: "Symptoms" },
+        { q: "Fx", a: "Fracture" },
+        { q: "Tx", a: "Treatment" },
+        { q: "d/c", a: "Discharge" },
+        { q: "f/up", a: "Follow up" },
+        { q: "PO", a: "By mouth" },
+        { q: "prn", a: "As needed" },
+        { q: "BID", a: "Twice daily" },
+        { q: "TID", a: "Three times daily" },
+        { q: "QID", a: "Four times daily" },
+        { q: "Abx", a: "Antibiotics" },
+        { q: "NKDA", a: "No known drug allergies" },
+        { q: "VSS", a: "Vital signs stable" },
+        { q: "MVC", a: "Motor vehicle collision" },
+        { q: "LMP", a: "Last menstrual period" },
+        { q: "LKN", a: "Last known normal" },
+        { q: "APOWW", a: "Apprehension by police officer without warrant" },
+      ],
+      "Surgical History": [
+        { q: "CABG", a: "Coronary artery bypass graft" },
+        { q: "BTL", a: "Bilateral tubal ligation" },
+        { q: "D&C", a: "Dilation and curettage" },
+        { q: "Appendectomy", a: "Removal of appendix" },
+        { q: "Cholecystectomy", a: "Removal of gallbladder" },
+        { q: "Nephrectomy", a: "Removal of kidney" },
+        { q: "Hysterectomy", a: "Removal of uterus" },
+        { q: "Oophorectomy", a: "Removal of ovary" },
+        { q: "Thyroidectomy", a: "Removal of thyroid" },
+        { q: "Mastectomy", a: "Removal of breast" },
+        { q: "Tracheostomy", a: "Surgical airway via tube in anterior neck" },
+        { q: "Cardiac ablation", a: "Scarring small heart areas to stop arrhythmia-causing signals" },
+        { q: "Cardiac catheterization", a: "Insertion of catheter into coronary vessels" },
+      ],
+      "SmartPhrases": [
+        { q: ".SNADULTDC", a: "Adult discharge with recheck" },
+        { q: ".SNADULTDCFAM", a: "Adult discharge with recheck — family present" },
+        { q: ".SNDCNOW", a: "Immediate adult discharge (Fast Track)" },
+        { q: ".SNPEDSDC", a: "Peds discharge with recheck" },
+        { q: ".SNPEDSDCNOW", a: "Immediate peds discharge (Fast Track)" },
+        { q: ".SNRECHECK", a: "Recheck (update on results/plan)" },
+        { q: ".SNCONSULT", a: "Consult phrase" },
+        { q: ".SNCONSULTTT", a: "Consult phrase with treatment team statement" },
+        { q: ".SNRADCONSULT", a: "Radiology read discussion" },
+        { q: ".SNBHCONSULT", a: "Behavioral health consult" },
+        { q: ".SNSDM", a: "Shared decision-making discussion" },
+        { q: ".SNENDOFLIFE", a: "End-of-life care discussion" },
+        { q: ".SNDRADMIT", a: "Admitting provider conversation" },
+        { q: ".SNPTADMIT", a: "Admitting patient conversation" },
+        { q: ".SNPTADMITFAM", a: "Admitting patient conversation — family present" },
+        { q: ".SNPTADMITNOFAM", a: "Admitting patient conversation — no family" },
+        { q: ".SNTRANSFER", a: "Transfer phrase" },
+        { q: ".SNPEDSTRANSFER", a: "Peds transfer phrase" },
+        { q: ".SNAMA", a: "Against medical advice (AMA) phrase" },
+        { q: ".SNELOPE", a: "Patient elopement phrase" },
+        { q: ".SNXRAY", a: "X-ray independent interpretation" },
+        { q: ".SNCTSCAN", a: "CT scan independent interpretation" },
+        { q: ".SNUS", a: "Ultrasound independent interpretation" },
+        { q: ".snMSE", a: "Medical screening exam note" },
+        { q: ".SNDDx", a: "Differential diagnosis phrase" },
+      ],
+      "Note Structure": [
+        { q: "What does HPI stand for?", a: "History of Present Illness — the story of why the patient came to the ER" },
+        { q: "What does ROS stand for?", a: "Review of Systems — subjective symptoms across 14 body systems" },
+        { q: "What does MDM stand for?", a: "Medical Decision Making" },
+        { q: "What are the 8 HPI elements?", a: "Chronology, Location, Quality, Timing, Severity, Modifying Factors, Associated Symptoms, Setting" },
+        { q: "Where do you document rechecks?", a: "ED Course section" },
+        { q: "Where do you document consults?", a: "ED Course section" },
+        { q: "What is an independent historian?", a: "Any person OTHER than the patient who contributes to the HPI (family, EMS, friend, PCP, nursing home staff)" },
+        { q: "What are the 5 disposition types?", a: "Admit, Discharge, Transfer, AMA, Elopement" },
+        { q: "When does radiology auto-populate in the note?", a: "Once resulted and the note is refreshed" },
+        { q: "What is Shared Decision-Making?", a: "Physician-patient discussion about potential tests, meds, prescriptions, admission, or transfer" },
+        { q: "For a resident performing a procedure, who is the performing provider?", a: "The resident or PA student" },
+        { q: "For a resident performing a procedure, who is the authorizing provider?", a: "The ER physician" },
+        { q: "What does SDOH stand for?", a: "Social Determinants of Health" },
+        { q: "What is a post-ictal state?", a: "Altered consciousness following a seizure" },
+        { q: "What do you check before sharing a chart back?", a: "HPI/ROS/PE for contradictions, procedures/EKGs complete, MDM complete, scribe attestation, billing number" },
+      ],
+    };
+
+    // ─── HELPERS ──────────────────────────────────────────────────────────────────
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function getAllCards() {
+      return Object.entries(CATEGORIES).flatMap(([cat, cards]) =>
+        cards.map((c) => ({ ...c, cat }))
+      );
+    }
+
+    // ─── STYLES ───────────────────────────────────────────────────────────────────
+
+    const s = {
+      app: {
+        minHeight: "100vh",
+        background: DARK,
+        color: "#f1f5f9",
+        fontFamily: "'DM Sans', system-ui, sans-serif",
+        padding: "0",
+        margin: "0",
+      },
+      header: {
+        background: `linear-gradient(135deg, #0f4c75 0%, ${TEAL} 100%)`,
+        padding: "20px 24px 16px",
+        borderBottom: "1px solid rgba(255,255,255,0.08)",
+      },
+      h1: {
+        margin: 0,
+        fontSize: "1.3rem",
+        fontWeight: 700,
+        letterSpacing: "-0.02em",
+        color: "#fff",
+      },
+      subtitle: {
+        margin: "2px 0 0",
+        fontSize: "0.78rem",
+        color: "rgba(255,255,255,0.7)",
+      },
+      nav: {
+        display: "flex",
+        gap: "6px",
+        padding: "12px 20px",
+        background: "#0f172a",
+        borderBottom: "1px solid rgba(255,255,255,0.06)",
+        flexWrap: "wrap",
+      },
+      navBtn: (active) => ({
+        padding: "6px 14px",
+        borderRadius: "20px",
+        border: "none",
+        cursor: "pointer",
+        fontSize: "0.78rem",
+        fontWeight: 600,
+        background: active ? TEAL : "rgba(255,255,255,0.07)",
+        color: active ? "#fff" : "#94a3b8",
+        transition: "all 0.15s",
+      }),
+      body: {
+        padding: "20px",
+        maxWidth: "700px",
+        margin: "0 auto",
+      },
+    };
+
+    // ─── FLASHCARD MODE ───────────────────────────────────────────────────────────
+
+    function FlashcardMode({ cards, onBack }) {
+      const [deck, setDeck] = useState(() => shuffle(cards));
+      const [idx, setIdx] = useState(0);
+      const [flipped, setFlipped] = useState(false);
+      const [known, setKnown] = useState(0);
+      const [unknown, setUnknown] = useState(0);
+      const [done, setDone] = useState(false);
+
+      const card = deck[idx];
+      const total = deck.length;
+      const progress = ((idx) / total) * 100;
+
+      function mark(correct) {
+        if (correct) setKnown((k) => k + 1);
+        else setUnknown((u) => u + 1);
+        if (idx + 1 >= total) setDone(true);
+        else { setIdx((i) => i + 1); setFlipped(false); }
+      }
+
+      function restart() {
+        setDeck(shuffle(cards));
+        setIdx(0); setFlipped(false); setKnown(0); setUnknown(0); setDone(false);
+      }
+
+      if (done) {
+        const pct = Math.round((known / total) * 100);
+        return (
+          <div style={{ textAlign: "center", padding: "40px 20px" }}>
+            <div style={{ fontSize: "3rem", marginBottom: "12px" }}>
+              {pct >= 80 ? "🎉" : pct >= 50 ? "💪" : "📚"}
+            </div>
+            <div style={{ fontSize: "1.8rem", fontWeight: 800, color: "#fff" }}>{pct}%</div>
+            <div style={{ color: MUTED, marginBottom: "24px", fontSize: "0.9rem" }}>
+              {known} known · {unknown} still learning
+            </div>
+            <div style={{ display: "flex", gap: "10px", justifyContent: "center", flexWrap: "wrap" }}>
+              <button onClick={restart} style={btnStyle(TEAL)}>Shuffle & Restart</button>
+              <button onClick={onBack} style={btnStyle("#334155")}>Back to Menu</button>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px", fontSize: "0.78rem", color: MUTED }}>
+            <span>{idx + 1} / {total}</span>
+            <span style={{ color: "#94a3b8" }}>{card.cat}</span>
+          </div>
+          <div style={{ height: "4px", background: "#1e293b", borderRadius: "4px", marginBottom: "20px" }}>
+            <div style={{ height: "100%", width: `${progress}%`, background: TEAL, borderRadius: "4px", transition: "width 0.3s" }} />
+          </div>
+
+          <div
+            onClick={() => setFlipped(!flipped)}
+            style={{
+              background: CARD_BG,
+              border: `1px solid ${flipped ? TEAL : "rgba(255,255,255,0.08)"}`,
+              borderRadius: "16px",
+              minHeight: "180px",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+              padding: "32px 24px",
+              textAlign: "center",
+              transition: "border-color 0.2s",
+              marginBottom: "16px",
+              userSelect: "none",
+            }}
+          >
+            <div style={{ fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.1em", color: flipped ? TEAL : MUTED, textTransform: "uppercase", marginBottom: "12px" }}>
+              {flipped ? "Answer" : "Question — tap to reveal"}
+            </div>
+            <div style={{ fontSize: flipped ? "1.1rem" : "1.6rem", fontWeight: flipped ? 500 : 800, color: flipped ? "#cbd5e1" : "#fff", lineHeight: 1.3 }}>
+              {flipped ? card.a : card.q}
+            </div>
+          </div>
+
+          {flipped && (
+            <div style={{ display: "flex", gap: "10px" }}>
+              <button onClick={() => mark(false)} style={{ ...btnStyle(DANGER), flex: 1 }}>✗ Still learning</button>
+              <button onClick={() => mark(true)} style={{ ...btnStyle(SUCCESS), flex: 1 }}>✓ Got it</button>
+            </div>
+          )}
+
+          <div style={{ display: "flex", justifyContent: "space-between", marginTop: "20px", fontSize: "0.8rem" }}>
+            <span style={{ color: SUCCESS }}>✓ {known} known</span>
+            <span style={{ color: DANGER }}>✗ {unknown} learning</span>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── QUIZ MODE ────────────────────────────────────────────────────────────────
+
+    function QuizMode({ cards, onBack }) {
+      const [questions, setQuestions] = useState([]);
+      const [qIdx, setQIdx] = useState(0);
+      const [selected, setSelected] = useState(null);
+      const [score, setScore] = useState(0);
+      const [done, setDone] = useState(false);
+      const [wrong, setWrong] = useState([]);
+
+      const allCards = getAllCards();
+
+      function buildQuestions(src) {
+        return shuffle(src).slice(0, 20).map((card) => {
+          const distractors = shuffle(allCards.filter((c) => c.a !== card.a)).slice(0, 3).map((c) => c.a);
+          const options = shuffle([card.a, ...distractors]);
+          return { ...card, options };
+        });
+      }
+
+      useEffect(() => { setQuestions(buildQuestions(cards)); }, []);
+
+      if (!questions.length) return <div style={{ color: MUTED, padding: "40px", textAlign: "center" }}>Loading…</div>;
+
+      const q = questions[qIdx];
+      const total = questions.length;
+
+      function pick(opt) {
+        if (selected) return;
+        setSelected(opt);
+        if (opt === q.a) setScore((s) => s + 1);
+        else setWrong((w) => [...w, { q: q.q, correct: q.a, picked: opt }]);
+      }
+
+      function next() {
+        if (qIdx + 1 >= total) setDone(true);
+        else { setQIdx((i) => i + 1); setSelected(null); }
+      }
+
+      function restart() {
+        setQuestions(buildQuestions(cards));
+        setQIdx(0); setSelected(null); setScore(0); setDone(false); setWrong([]);
+      }
+
+      if (done) {
+        const pct = Math.round((score / total) * 100);
+        return (
+          <div style={{ padding: "20px 0" }}>
+            <div style={{ textAlign: "center", marginBottom: "28px" }}>
+              <div style={{ fontSize: "3rem" }}>{pct >= 80 ? "🏆" : pct >= 60 ? "👍" : "🔁"}</div>
+              <div style={{ fontSize: "2rem", fontWeight: 800, color: "#fff" }}>{score} / {total}</div>
+              <div style={{ color: MUTED, fontSize: "0.85rem" }}>{pct}% correct</div>
+            </div>
+            {wrong.length > 0 && (
+              <div style={{ background: CARD_BG, borderRadius: "12px", padding: "16px", marginBottom: "20px", border: "1px solid rgba(255,255,255,0.06)" }}>
+                <div style={{ fontWeight: 700, color: WARN, marginBottom: "12px", fontSize: "0.85rem" }}>⚠ Review these:</div>
+                {wrong.map((w, i) => (
+                  <div key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.05)", paddingBottom: "10px", marginBottom: "10px" }}>
+                    <div style={{ fontWeight: 700, color: "#fff", fontSize: "0.9rem" }}>{w.q}</div>
+                    <div style={{ fontSize: "0.82rem", color: DANGER }}>You said: {w.picked}</div>
+                    <div style={{ fontSize: "0.82rem", color: SUCCESS }}>Correct: {w.correct}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div style={{ display: "flex", gap: "10px", justifyContent: "center", flexWrap: "wrap" }}>
+              <button onClick={restart} style={btnStyle(TEAL)}>New Quiz</button>
+              <button onClick={onBack} style={btnStyle("#334155")}>Back to Menu</button>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px", fontSize: "0.78rem", color: MUTED }}>
+            <span>Q {qIdx + 1} / {total}</span>
+            <span style={{ color: "#94a3b8" }}>{q.cat}</span>
+          </div>
+          <div style={{ height: "4px", background: "#1e293b", borderRadius: "4px", marginBottom: "20px" }}>
+            <div style={{ height: "100%", width: `${((qIdx) / total) * 100}%`, background: TEAL, borderRadius: "4px", transition: "width 0.3s" }} />
+          </div>
+
+          <div style={{ background: CARD_BG, border: "1px solid rgba(255,255,255,0.08)", borderRadius: "14px", padding: "24px", marginBottom: "16px" }}>
+            <div style={{ fontSize: "0.7rem", fontWeight: 700, color: MUTED, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "10px" }}>What does this mean?</div>
+            <div style={{ fontSize: "1.5rem", fontWeight: 800, color: "#fff" }}>{q.q}</div>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "16px" }}>
+            {q.options.map((opt, i) => {
+              let bg = "rgba(255,255,255,0.04)";
+              let border = "rgba(255,255,255,0.08)";
+              let color = "#cbd5e1";
+              if (selected) {
+                if (opt === q.a) { bg = "rgba(34,197,94,0.12)"; border = SUCCESS; color = SUCCESS; }
+                else if (opt === selected && opt !== q.a) { bg = "rgba(239,68,68,0.12)"; border = DANGER; color = DANGER; }
+              }
+              return (
+                <button
+                  key={i}
+                  onClick={() => pick(opt)}
+                  style={{
+                    background: bg, border: `1px solid ${border}`, borderRadius: "10px",
+                    padding: "14px 16px", textAlign: "left", cursor: selected ? "default" : "pointer",
+                    color, fontSize: "0.88rem", fontWeight: 500, transition: "all 0.15s",
+                  }}
+                >
+                  {opt}
+                </button>
+              );
+            })}
+          </div>
+
+          {selected && (
+            <button onClick={next} style={{ ...btnStyle(TEAL), width: "100%" }}>
+              {qIdx + 1 >= total ? "See Results →" : "Next →"}
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    // ─── SMARTPHRASE REFERENCE ────────────────────────────────────────────────────
+
+    function SmartPhraseRef() {
+      const phrases = CATEGORIES["SmartPhrases"];
+      const [search, setSearch] = useState("");
+      const filtered = phrases.filter(p =>
+        p.q.toLowerCase().includes(search.toLowerCase()) ||
+        p.a.toLowerCase().includes(search.toLowerCase())
+      );
+      return (
+        <div>
+          <input
+            placeholder="Search smartphrases…"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            style={{
+              width: "100%", padding: "10px 14px", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.1)",
+              background: CARD_BG, color: "#fff", fontSize: "0.9rem", marginBottom: "16px", boxSizing: "border-box",
+            }}
+          />
+          {filtered.map((p, i) => (
+            <div key={i} style={{
+              background: CARD_BG, border: "1px solid rgba(255,255,255,0.06)", borderRadius: "10px",
+              padding: "12px 16px", marginBottom: "8px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px"
+            }}>
+              <span style={{ fontFamily: "monospace", fontSize: "0.88rem", color: TEAL, fontWeight: 700 }}>{p.q}</span>
+              <span style={{ fontSize: "0.85rem", color: "#94a3b8", textAlign: "right" }}>{p.a}</span>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    // ─── CATEGORY SELECTOR ────────────────────────────────────────────────────────
+
+    function CategorySelector({ onSelect }) {
+      const counts = Object.entries(CATEGORIES).map(([cat, cards]) => ({ cat, count: cards.length }));
+      const total = getAllCards().length;
+
+      return (
+        <div>
+          <div style={{
+            background: `linear-gradient(135deg, rgba(13,148,136,0.2), rgba(15,76,117,0.3))`,
+            border: "1px solid rgba(13,148,136,0.3)",
+            borderRadius: "14px", padding: "20px", marginBottom: "20px", textAlign: "center"
+          }}>
+            <div style={{ fontSize: "2rem", fontWeight: 800, color: TEAL }}>{total}</div>
+            <div style={{ color: MUTED, fontSize: "0.85rem" }}>total terms across all categories</div>
+            <div style={{ display: "flex", gap: "10px", justifyContent: "center", marginTop: "14px", flexWrap: "wrap" }}>
+              <button onClick={() => onSelect("all", "flashcard")} style={btnStyle(TEAL)}>🃏 All Flashcards</button>
+              <button onClick={() => onSelect("all", "quiz")} style={btnStyle("#1e40af")}>🧠 All Quiz</button>
+            </div>
+          </div>
+
+          <div style={{ fontWeight: 700, fontSize: "0.75rem", color: MUTED, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "12px" }}>By Category</div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+            {counts.map(({ cat, count }) => (
+              <div key={cat} style={{
+                background: CARD_BG, border: "1px solid rgba(255,255,255,0.06)", borderRadius: "12px", padding: "14px", cursor: "pointer"
+              }}>
+                <div style={{ fontWeight: 700, fontSize: "0.85rem", color: "#fff", marginBottom: "4px" }}>{cat}</div>
+                <div style={{ fontSize: "0.75rem", color: MUTED, marginBottom: "10px" }}>{count} terms</div>
+                <div style={{ display: "flex", gap: "6px" }}>
+                  <button onClick={() => onSelect(cat, "flashcard")} style={{ ...smallBtn(TEAL), flex: 1 }}>Cards</button>
+                  <button onClick={() => onSelect(cat, "quiz")} style={{ ...smallBtn("#1e40af"), flex: 1 }}>Quiz</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── MAIN ─────────────────────────────────────────────────────────────────────
+
+    function App() {
+      const [tab, setTab] = useState("study");
+      const [mode, setMode] = useState(null);
+      const [key, setKey] = useState(0);
+
+      function handleSelect(cat, type) {
+        setMode({ cat, type });
+        setKey(k => k + 1);
+      }
+
+      function back() { setMode(null); }
+
+      const cards = mode
+        ? mode.cat === "all"
+          ? getAllCards()
+          : (CATEGORIES[mode.cat] || []).map(c => ({ ...c, cat: mode.cat }))
+        : [];
+
+      return (
+        <div style={s.app}>
+          <div style={s.header}>
+            <div style={s.h1}>🏥 ScribeNest Study Tool</div>
+            <div style={s.subtitle}>Methodist Emergency Department · {Object.keys(CATEGORIES).length} categories · {getAllCards().length} terms</div>
+          </div>
+
+          <div style={s.nav}>
+            <button style={s.navBtn(tab === "study" && !mode)} onClick={() => { setTab("study"); setMode(null); }}>Home</button>
+            <button style={s.navBtn(tab === "phrases")} onClick={() => { setTab("phrases"); setMode(null); }}>SmartPhrase Reference</button>
+            {mode && <button style={s.navBtn(false)} onClick={back}>← Back</button>}
+          </div>
+
+          <div style={s.body}>
+            {tab === "phrases" ? (
+              <SmartPhraseRef />
+            ) : mode ? (
+              mode.type === "flashcard"
+                ? <FlashcardMode key={key} cards={cards} onBack={back} />
+                : <QuizMode key={key} cards={cards} onBack={back} />
+            ) : (
+              <CategorySelector onSelect={handleSelect} />
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function btnStyle(bg) {
+      return {
+        background: bg, color: "#fff", border: "none", borderRadius: "10px",
+        padding: "11px 20px", fontWeight: 700, fontSize: "0.88rem", cursor: "pointer",
+      };
+    }
+    function smallBtn(bg) {
+      return {
+        background: bg, color: "#fff", border: "none", borderRadius: "8px",
+        padding: "6px 8px", fontWeight: 700, fontSize: "0.75rem", cursor: "pointer",
+      };
+    }
+
+    // ─── MOUNT ────────────────────────────────────────────────────────────────────
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
